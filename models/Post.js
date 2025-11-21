@@ -1,4 +1,4 @@
-import mongoose, { mongo } from "mongoose"
+import mongoose from "mongoose"
 
 const commentSchema = new mongoose.Schema({
     user: {
@@ -49,7 +49,7 @@ postSchema.statics.getFeedForUser = async function(userId) {
         autor: { $in: [...followingIds, userId] }
     })
     .populate("autor", "username avatar")
-    .populate("comentarios.user", "username avatar")
+    .populate("comments.user", "username avatar")
     .sort({ createdAt: -1 })
 
     return postsAllAndMe
@@ -69,6 +69,8 @@ postSchema.statics.searchPosts = async function(query) {
     })
     .populate("autor", "username avatar")
     .sort({ createdAt: -1 })
+
+    return postsfind
 }   
 
 postSchema.statics.trending = async function() {
@@ -81,6 +83,14 @@ postSchema.statics.trending = async function() {
     .populate("autor", "username avatar")
     .sort({ likes : -1 })
     .limit(20)
+
+    return postLast24Hours
+}
+
+postSchema.statics.getCommentsOfPost = async function(postId) {
+    const post = await this.findById(postId).populate("comments.user", "username avatar")
+
+    return post ? post.comments : []
 }
 
 // Métodos de instancia
@@ -98,18 +108,18 @@ postSchema.methods.toggleLike = async function (userId) {
 }
 
 postSchema.methods.addComment = async function(userId, texto) {
-    await this.comentarios.push({
+    await this.comments.push({
         user: userId,
         comentario: texto
     })
 
     await this.save()
-    return this.comentarios[this.comentarios.length - 1]
+    return this.comments[this.comments.length - 1]
 }
 
 
 postSchema.methods.removeComment = async function(commentId, userId) {
-    const comment = await this.comentarios.id(commentId)
+    const comment = await this.comments.id(commentId)
 
     if (!comment) return false
 
@@ -128,7 +138,7 @@ postSchema.methods.countLikes = function() {
 }
 
 postSchema.methods.countComments = function() {
-    return this.comentarios.length;
+    return this.comments.length;
 };
 
 postSchema.methods.isLikedBy = function(userId) {
